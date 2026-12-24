@@ -7,6 +7,7 @@ authors = ["outslept"]
 repository = "https://github.com/outslept/zed-knip"
 
 [language_servers.knip]
+code_actions_kind = ["quickfix"]
 name = "Knip Language Server"
 languages = [
   "JavaScript",
