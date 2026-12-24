@@ -143,6 +143,15 @@ You can customize Knip under `lsp.knip` in your global or project `.zed/settings
 }
 ```
 
+## Development
+
+```sh
+npm install --no-save --no-package-lock @knip/language-server@3.1.4
+node --test src/*.test.js test/*.test.js
+cargo lint
+cargo build --release --locked --target wasm32-wasip2
+```
+
 [1]: https://knip.dev
 [2]: https://github.com/webpro-nl/knip
 [3]: https://bsky.app/profile/webpro.nl
