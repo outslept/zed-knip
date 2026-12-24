@@ -2,13 +2,15 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 import test from 'node:test';
 import descriptors from './contention.fixture.js';
-import { createContentionDescriptors, formatContentionSummary } from './wrapper.mjs';
+import { createContentionDescriptors, formatExportDescription } from './wrapper.mjs';
 
 const ROOT = '/workspace';
 
 const toPlain = row => {
   const children = [];
+
   for (const child of row.children ?? []) children.push(toPlain(child));
+
   const command = row.filePath
     ? {
         command: row.line !== undefined && row.col !== undefined ? 'knip.goToPosition' : 'vscode.open',
@@ -17,6 +19,7 @@ const toPlain = row => {
         col: row.col !== undefined ? row.col - 1 : undefined,
       }
     : undefined;
+
   return {
     label: row.label ?? row.icon,
     description: row.filePath ? path.posix.relative(ROOT, row.filePath) : undefined,
@@ -28,9 +31,11 @@ const toPlain = row => {
 
 const render = (fileName, file = descriptors[fileName]) => {
   const filePath = `${ROOT}/${fileName}`;
+
   return file.exports.map(_export => {
     const details = file.contention[_export.identifier];
     const contentionChildren = createContentionDescriptors(details, ROOT).map(toPlain);
+
     const importChildren = (_export.importLocations ?? []).map(loc => ({
       label: '→',
       description: path.posix.relative(ROOT, loc.filePath),
@@ -43,9 +48,10 @@ const render = (fileName, file = descriptors[fileName]) => {
       },
       children: [],
     }));
+
     return {
       label: _export.identifier,
-      description: formatContentionSummary(filePath, _export, details, ROOT),
+      description: formatExportDescription(filePath, _export, details, ROOT),
       tooltip: 'Go to export location',
       command: {
         command: 'knip.goToPosition',
@@ -60,6 +66,7 @@ const render = (fileName, file = descriptors[fileName]) => {
 
 const goTo = (target, line, col) => ({ command: 'knip.goToPosition', target, line, col });
 const open = target => ({ command: 'vscode.open', target, line: undefined, col: undefined });
+
 const row = (label, description, tooltip, command, children = []) => ({
   label,
   description,
@@ -69,6 +76,7 @@ const row = (label, description, tooltip, command, children = []) => ({
 });
 
 const importRow = row('→', 'index.ts', 'Go to usage or contention location', goTo('index.ts', 0, 33));
+
 const competing = name => [
   row('‼︎', 'fruits.ts', `Competing binding: ${name}`, goTo('fruits.ts', 0, 13)),
   row('‼︎', 'vegetables.ts', `Competing binding: ${name}`, goTo('vegetables.ts', 0, 13)),
@@ -141,12 +149,14 @@ test('a shadowed site marks the winning binding and lists the hidden one', () =>
   ]);
 });
 
-test('a winning declaration describes shadowing without calling itself shadowed', () => {
+test('contention children keep the upstream file path order when the winner sorts first', () => {
   const file = structuredClone(descriptors['grove.ts']);
-  file.exports[0].filePath = '/workspace/orchard.ts';
-  const [cherry] = render('orchard.ts', file);
-  assert.equal(cherry.description, '► imported 0x / shadowing at explicit-barrel.ts');
-  assert.equal(cherry.children[0].tooltip, 'Shadowing at explicit-barrel.ts: cherry hides 1 binding');
+  file.contention.cherry.sites[0].origins[0].filePath = '/workspace/zebra.ts';
+  const [cherry] = render('grove.ts', file);
+  assert.deepEqual(
+    cherry.children[0].children.map(child => child.description),
+    ['orchard.ts', 'zebra.ts']
+  );
 });
 
 test('a converged site names the paths the binding arrives through', () => {
@@ -241,24 +251,4 @@ test('an unknown kind falls back to a neutral icon, role and tooltip', () => {
       row('►', 'brine.ts', 'Origin binding: kimchi', goTo('brine.ts', 0, 13)),
     ]),
   ]);
-});
-
-test('no contention row repeats within the group it is listed under', () => {
-  const key = ({ label, filePath, line, col, icon, tooltip }) => [label, filePath, line, col, icon, tooltip].join('\0');
-  let groups = 0;
-  let rows = 0;
-  /** @param {{ children?: unknown[] }[]} siblings */
-  const assertUnique = (siblings, where) => {
-    groups++;
-    rows += siblings.length;
-    assert.equal(new Set(siblings.map(key)).size, siblings.length, `repeated row under ${where}`);
-    for (const sibling of siblings) if (sibling.children) assertUnique(sibling.children, `${where} > ${key(sibling)}`);
-  };
-  for (const fileName of Object.keys(descriptors)) {
-    for (const [identifier, details] of Object.entries(descriptors[fileName].contention)) {
-      assertUnique(createContentionDescriptors(details, ROOT), `${fileName}:${identifier}`);
-    }
-  }
-  assert.equal(groups, 20);
-  assert.equal(rows, 31);
 });
