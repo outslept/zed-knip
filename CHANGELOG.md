@@ -1,3 +1,25 @@
+# Changelog
+
+All notable changes to this project will be documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+## [0.2.1](https://github.com/outslept/zed-knip/compare/v0.2.0...v0.2.1) - 2026-12-24
+
+### Fixed
+
+- align language server wrapper with vscode-knip
+- support binary overrides and quickfix actions
+
+### Other
+
+- cover live diagnostics and dependency hover
+- move releases to release-plz
+- update assets
+- pass repo to release reminder comment
 # zed-knip
 
 ## 0.2.0
