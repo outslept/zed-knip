@@ -69,11 +69,6 @@ describe('knip language server', () => {
     await Promise.all([main.close(), noConfig.close(), noPackageData.close()]);
   });
 
-  test('starts a normal package', async () => {
-    const results = await main.client.request('knip.getResults');
-    assert.ok(results);
-  });
-
   test('publishes diagnostics from the real module graph', () => {
     const diagnostics = main.client.diagnostics.get(uriOf(main, 'src/lib.ts'));
     assert.ok(diagnostics?.some(diagnostic => diagnostic.code === 'exports'));
@@ -81,19 +76,23 @@ describe('knip language server', () => {
 
   test('hover on an export lists the importer', async () => {
     const uri = uriOf(main, 'src/lib.ts');
+
     const hover = await main.client.request('textDocument/hover', {
       textDocument: { uri },
       position: { line: 0, character: 14 },
     });
+
     assert.match(hover.contents.value, /index\.ts/);
   });
 
   test('inlay hints show the import count', async () => {
     const uri = uriOf(main, 'src/lib.ts');
+
     const hints = await main.client.request('textDocument/inlayHint', {
       textDocument: { uri },
       range: { start: { line: 0, character: 0 }, end: { line: 20, character: 0 } },
     });
+
     const labels = hints.flatMap(hint => hint.label);
     assert.ok(labels.some(label => label.value === '↻ 1 import'));
   });
@@ -134,6 +133,7 @@ describe('knip language server', () => {
   });
 
   test('starts when requireConfig finds a config file', async () => {
+    await main.client.request('knip.stop');
     mainSettings.requireConfig = true;
     await main.client.request('knip.start');
     const results = await main.client.request('knip.getResults');
